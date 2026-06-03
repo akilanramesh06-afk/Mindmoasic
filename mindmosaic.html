@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MindMosaic</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sage:    #7C9E8C;
+    --sage-lt: #D6E8DF;
+    --sage-dk: #3A5C4A;
+    --sand:    #E8E0D0;
+    --sand-dk: #BFB49E;
+    --cream:   #FAF8F3;
+    --ink:     #1E1E1A;
+    --ink-mid: #5A5A52;
+    --ink-faint:#9A9A8E;
+    --blush:   #D4907A;
+    --sky:     #7AACCF;
+    --gold:    #C9A84C;
+    --card-bg: #FFFFFF;
+    --r:       14px;
+    --r-sm:    8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────────── */
+  .sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: var(--ink);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-bottom: 0.25rem;
+  }
+  .logo span { color: var(--sage); font-style: italic; }
+  .logo-sub {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.35);
+    margin-bottom: 2.5rem;
+  }
+
+  .nav-section {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: rgba(255,255,255,0.3);
+    margin: 1.5rem 0 0.6rem;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--r-sm);
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: rgba(255,255,255,0.65);
+    cursor: pointer;
+    transition: all 0.18s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .nav-item.active { background: var(--sage); color: #fff; font-weight: 500; }
+  .nav-item svg { width: 16px; height: 16px; opacity: 0.8; flex-shrink: 0; }
+  .nav-item.active svg { opacity: 1; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--sage);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 500; color: #fff;
+    flex-shrink: 0;
+  }
+  .user-name { font-size: 0.85rem; color: rgba(255,255,255,0.8); font-weight: 500; }
+  .user-role { font-size: 0.7rem; color: rgba(255,255,255,0.35); }
+
+  /* ── Main ────────────────────────────────────────────── */
+  .main {
+    flex: 1;
+    padding: 2.5rem 2.5rem 3rem;
+    overflow-y: auto;
+    display: none;
+  }
+  .main.active { display: block; }
+
+  .page-header {
+    margin-bottom: 2rem;
+  }
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .page-title em { color: var(--sage-dk); font-style: italic; }
+  .page-sub {
+    font-size: 0.875rem;
+    color: var(--ink-faint);
+    margin-top: 0.4rem;
+  }
+
+  /* ── Cards ───────────────────────────────────────────── */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--r);
+    border: 1px solid var(--sand);
+    padding: 1.5rem;
+  }
+  .card-sm { padding: 1.2rem 1.4rem; }
+
+  .card-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+    margin-bottom: 0.4rem;
+  }
+  .card-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .card-change {
+    font-size: 0.78rem;
+    color: var(--sage-dk);
+    margin-top: 0.3rem;
+  }
+  .card-change.down { color: var(--blush); }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .grid-6-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 1rem;
+  }
+  .section-title em { color: var(--sage-dk); font-style: italic; }
+
+  /* ── Mood Bar ────────────────────────────────────────── */
+  .mood-bar-wrap {
+    display: flex;
+    gap: 4px;
+    height: 28px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .mood-seg {
+    flex: 1;
+    border-radius: 3px;
+    transition: transform 0.2s;
+  }
+  .mood-seg:hover { transform: scaleY(1.12); }
+
+  /* ── Emotion Tags ────────────────────────────────────── */
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .emo-tag {
+    font-size: 0.78rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    cursor: default;
+    transition: transform 0.15s;
+  }
+  .emo-tag:hover { transform: translateY(-2px); }
+  .et-joy     { background: #FEF9EC; border-color: var(--gold); color: #7A5B0D; }
+  .et-calm    { background: #EDF5EF; border-color: var(--sage); color: var(--sage-dk); }
+  .et-anxious { background: #FDF0EB; border-color: var(--blush); color: #8C3D25; }
+  .et-sad     { background: #EDF3F9; border-color: var(--sky); color: #1E5A7A; }
+  .et-angry   { background: #FDEEEE; border-color: #D47A7A; color: #7A2020; }
+  .et-neutral { background: var(--sand); border-color: var(--sand-dk); color: var(--ink-mid); }
+
+  /* ── Journal List ────────────────────────────────────── */
+  .journal-item {
+    padding: 1.25rem;
+    border: 1px solid var(--sand);
+    border-radius: var(--r-sm);
+    background: var(--card-bg);
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+    transition: box-shadow 0.18s, border-color 0.18s;
+    position: relative;
+  }
+  .journal-item:hover { border-color: var(--sage); box-shadow: 0 2px 12px rgba(124,158,140,0.15); }
+
+  .ji-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+  }
+  .ji-date { font-size: 0.75rem; color: var(--ink-faint); letter-spacing: 0.04em; }
+  .ji-mood-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  .ji-mood-val { font-size: 0.78rem; color: var(--ink-mid); font-weight: 500; }
+  .ji-text {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-mid);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ji-tags {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.7rem;
+  }
+  .ji-tag {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    background: var(--sand);
+    border-radius: 999px;
+    color: var(--ink-mid);
+  }
+  .ji-sentiment-dot {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ── Checkin Slider ──────────────────────────────────── */
+  .mood-slider-wrap {
+    margin: 1.5rem 0 1rem;
+  }
+  .mood-slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    margin-bottom: 0.6rem;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--blush) 0%, var(--gold) 50%, var(--sage) 100%);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 2px solid var(--ink);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.12);
+    cursor: grab;
+    transition: border-color 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:active { cursor: grabbing; }
+
+  .mood-display {
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    margin: 0.5rem 0;
+  }
+  .mood-emoji {
+    text-align: center;
+    font-size: 1rem;
+    color: var(--ink-mid);
+    margin-bottom: 1.2rem;
+  }
+
+  /* ── Textarea / Input ────────────────────────────────── */
+  textarea, input[type=text], input[type=email], input[type=password] {
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sand);
+    border-radius: var(--r-sm);
+    background: var(--cream);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+    resize: vertical;
+  }
+  textarea:focus, input[type=text]:focus,
+  input[type=email]:focus, input[type=password]:focus {
+    border-color: var(--sage);
+    background: #fff;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.6rem 1.3rem;
+    border-radius: 999px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all 0.18s;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .btn-primary:hover { background: var(--sage-dk); border-color: var(--sage-dk); }
+  .btn-outline {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--sand-dk);
+  }
+  .btn-outline:hover { border-color: var(--ink); background: var(--sand); }
+  .btn-sage {
+    background: var(--sage);
+    color: #fff;
+    border-color: var(--sage);
+  }
+  .btn-sage:hover { background: var(--sage-dk); border-color: var(--sage-dk); }
+  .btn-danger {
+    background: transparent;
+    color: var(--blush);
+    border-color: #F5C4B3;
+  }
+  .btn-danger:hover { background: #FDF0EB; }
+
+  /* ── Session Card ────────────────────────────────────── */
+  .session-card {
+    border: 1px solid var(--sand);
+    border-radius: var(--r);
+    padding: 1.25rem 1.5rem;
+    background: var(--card-bg);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+    gap: 1rem;
+    transition: border-color 0.18s;
+  }
+  .session-card:hover { border-color: var(--sage); }
+  .session-status {
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .ss-active { background: #EDF5EF; color: var(--sage-dk); }
+  .ss-done   { background: var(--sand); color: var(--ink-mid); }
+
+  /* ── Progress Ring ───────────────────────────────────── */
+  .ring-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    margin: 1rem 0;
+  }
+  .ring-label {
+    position: absolute;
+    text-align: center;
+  }
+  .ring-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .ring-sub {
+    font-size: 0.68rem;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Toast ───────────────────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--ink);
+    color: #fff;
+    padding: 0.8rem 1.4rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── Fragment Card ───────────────────────────────────── */
+  .fragment-card {
+    border-left: 3px solid var(--sage);
+    padding: 0.9rem 1rem;
+    background: var(--cream);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    margin-bottom: 0.6rem;
+  }
+  .fc-emotion { font-weight: 500; font-size: 0.9rem; color: var(--ink); }
+  .fc-conf {
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    margin-left: 0.5rem;
+  }
+  .fc-evidence { font-size: 0.8rem; color: var(--ink-mid); margin-top: 0.3rem; line-height: 1.5; }
+  .fc-step {
+    font-size: 0.78rem;
+    color: var(--sage-dk);
+    margin-top: 0.4rem;
+    font-style: italic;
+  }
+  .confidence-bar {
+    height: 4px;
+    background: var(--sand);
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    overflow: hidden;
+  }
+  .confidence-fill {
+    height: 100%;
+    background: var(--sage);
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  /* ── Micro-plan ──────────────────────────────────────── */
+  .plan-step {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1rem;
+    border: 1px solid var(--sand);
+    border-radius: var(--r-sm);
+    background: var(--card-bg);
+    margin-bottom: 0.6rem;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--sage-lt);
+    color: var(--sage-dk);
+    font-weight: 600;
+    font-size: 0.82rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-text { font-size: 0.9rem; color: var(--ink-mid); line-height: 1.6; }
+
+  /* ── Auth ────────────────────────────────────────────── */
+  .auth-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    width: 100%;
+    background: var(--cream);
+  }
+  .auth-card {
+    background: var(--card-bg);
+    border: 1px solid var(--sand);
+    border-radius: var(--r);
+    padding: 3rem;
+    width: 420px;
+    max-width: 94vw;
+  }
+  .auth-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--ink);
+    margin-bottom: 0.25rem;
+  }
+  .auth-logo span { color: var(--sage); font-style: italic; }
+  .auth-tagline {
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+    margin-bottom: 2rem;
+    letter-spacing: 0.04em;
+  }
+  .form-group { margin-bottom: 1rem; }
+  .form-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ink-mid);
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .auth-divider {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    margin: 1.2rem 0;
+  }
+  .auth-switch {
+    font-size: 0.82rem;
+    text-align: center;
+    color: var(--ink-mid);
+    margin-top: 1.5rem;
+  }
+  .auth-switch a {
+    color: var(--sage-dk);
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .divider-line {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.2rem 0;
+  }
+  .divider-line::before, .divider-line::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--sand);
+  }
+  .divider-line span { font-size: 0.75rem; color: var(--ink-faint); }
+
+  /* ── Analytics Chart ─────────────────────────────────── */
+  .chart-wrap {
+    position: relative;
+    height: 200px;
+  }
+
+  /* ── Profile ─────────────────────────────────────────── */
+  .profile-banner {
+    height: 120px;
+    border-radius: var(--r) var(--r) 0 0;
+    background: linear-gradient(135deg, var(--sage-lt) 0%, #C9E4D4 50%, #B8D4C8 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-banner::after {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -5%;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+  }
+  .profile-body {
+    background: var(--card-bg);
+    border: 1px solid var(--sand);
+    border-top: none;
+    border-radius: 0 0 var(--r) var(--r);
+    padding: 1rem 1.5rem 1.5rem;
+    position: relative;
+  }
+  .profile-avatar-lg {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--sage);
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid #fff;
+    position: absolute;
+    top: -32px;
+    left: 1.5rem;
+  }
+
+  /* ── Animations ──────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.4s ease both; }
+
+  .main.active > * { animation: fadeUp 0.35s ease both; }
+  .main.active > *:nth-child(2) { animation-delay: 0.05s; }
+  .main.active > *:nth-child(3) { animation-delay: 0.1s; }
+  .main.active > *:nth-child(4) { animation-delay: 0.15s; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════════════════════ -->
+<div class="auth-wrap" id="authScreen">
+  <div class="auth-card" id="loginCard">
+    <div class="auth-logo">Mind<span>Mosaic</span></div>
+    <div class="auth-tagline">Your emotional intelligence companion</div>
+
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com" value="demo@mindmosaic.app" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" value="password123" />
+    </div>
+    <div style="margin-top: 1.5rem;">
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doLogin()">Sign in</button>
+    </div>
+
+    <div class="divider-line"><span>or</span></div>
+    <div class="auth-switch">
+      Don't have an account? <a onclick="showRegister()">Create one</a>
+    </div>
+    <div style="margin-top:1rem; font-size:0.75rem; text-align:center; color:var(--ink-faint);">
+      Demo: demo@mindmosaic.app / password123
+    </div>
+  </div>
+
+  <div class="auth-card" id="registerCard" style="display:none;">
+    <div class="auth-logo">Mind<span>Mosaic</span></div>
+    <div class="auth-tagline">Begin your journey</div>
+
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input type="text" id="regName" placeholder="Your name" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input type="email" id="regEmail" placeholder="you@example.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" id="regPassword" placeholder="Min. 8 characters" />
+    </div>
+    <div style="margin-top:1.5rem;">
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doRegister()">Create Account</button>
+    </div>
+    <div class="auth-switch">
+      Already have an account? <a onclick="showLogin()">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════════════════ -->
+<div id="appShell" style="display:none; flex:1; display:none;">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div>
+      <div class="logo">Mind<span>Mosaic</span></div>
+      <div class="logo-sub">Wellness Platform</div>
+    </div>
+
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="nav('dashboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="nav('checkin', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9.5" x2="9.01" y2="9.5" stroke-linecap="round" stroke-width="2"/><line x1="15" y1="9.5" x2="15.01" y2="9.5" stroke-linecap="round" stroke-width="2"/></svg>
+      Check-in
+    </div>
+    <div class="nav-item" onclick="nav('journal', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="13" y2="12"/></svg>
+      Journal
+    </div>
+    <div class="nav-item" onclick="nav('sessions', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Sessions
+    </div>
+
+    <div class="nav-section">Insights</div>
+    <div class="nav-item" onclick="nav('analytics', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Analytics
+    </div>
+    <div class="nav-item" onclick="nav('profile', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="avatar">DS</div>
+        <div>
+          <div class="user-name">Demo Student</div>
+          <div class="user-role">Free Plan</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Dashboard ─────────────────────────────────────── -->
+  <main class="main active" id="page-dashboard">
+    <div class="page-header">
+      <h1 class="page-title">Good morning, <em>Demo</em></h1>
+      <p class="page-sub">Wednesday, June 3, 2026 · 7-day streak 🔥</p>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:1.5rem;">
+      <div class="card card-sm">
+        <div class="card-label">Avg Mood</div>
+        <div class="card-value">7.2</div>
+        <div class="card-change">↑ +0.4 this week</div>
+      </div>
+      <div class="card card-sm">
+        <div class="card-label">Entries</div>
+        <div class="card-value">14</div>
+        <div class="card-change">↑ 3 more than last week</div>
+      </div>
+      <div class="card card-sm">
+        <div class="card-label">Sessions</div>
+        <div class="card-value">3</div>
+        <div class="card-change">1 active session</div>
+      </div>
+      <div class="card card-sm">
+        <div class="card-label">Streak</div>
+        <div class="card-value">7</div>
+        <div class="card-change">Days in a row 🔥</div>
+      </div>
+    </div>
+
+    <div class="grid-6-4" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <div class="section-title">Mood <em>this week</em></div>
+        <div class="chart-wrap"><canvas id="moodChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Emotion <em>palette</em></div>
+        <div class="tag-cloud">
+          <span class="emo-tag et-calm">Calm <span style="opacity:0.6;font-size:0.7rem;">· 38%</span></span>
+          <span class="emo-tag et-joy">Joyful <span style="opacity:0.6;font-size:0.7rem;">· 24%</span></span>
+          <span class="emo-tag et-anxious">Anxious <span style="opacity:0.6;font-size:0.7rem;">· 16%</span></span>
+          <span class="emo-tag et-sad">Sad <span style="opacity:0.6;font-size:0.7rem;">· 10%</span></span>
+          <span class="emo-tag et-neutral">Neutral <span style="opacity:0.6;font-size:0.7rem;">· 12%</span></span>
+        </div>
+        <div style="margin-top:1.5rem;">
+          <div class="card-label">Daily mood strip</div>
+          <div class="mood-bar-wrap" style="margin-top:0.5rem;" id="moodStrip"></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--ink-faint);margin-top:0.4rem;">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <div class="section-title" style="margin:0;">Recent <em>entries</em></div>
+        <button class="btn btn-outline" style="padding:0.4rem 0.9rem;font-size:0.78rem;" onclick="nav('journal', document.querySelector('[onclick*=journal]'))">View all</button>
+      </div>
+      <div id="recentEntries"></div>
+    </div>
+  </main>
+
+  <!-- ── Check-in ───────────────────────────────────────── -->
+  <main class="main" id="page-checkin">
+    <div class="page-header">
+      <h1 class="page-title">Daily <em>Check-in</em></h1>
+      <p class="page-sub">A quick pulse on how you're feeling right now</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">How are you feeling?</div>
+        <div class="mood-display" id="checkinMoodVal">5</div>
+        <div class="mood-emoji" id="checkinMoodLabel">Neutral</div>
+        <div class="mood-slider-wrap">
+          <div class="mood-slider-labels"><span>Struggling</span><span>Thriving</span></div>
+          <input type="range" min="1" max="10" value="5" id="checkinSlider" oninput="updateCheckinMood(this.value)" />
+        </div>
+        <div class="form-group" style="margin-top:1.2rem;">
+          <label class="form-label">A quick note (optional)</label>
+          <textarea id="checkinNote" rows="3" placeholder="What's on your mind today?"></textarea>
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn btn-sage" onclick="submitCheckin()">Log check-in</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Recent <em>check-ins</em></div>
+        <div id="recentCheckins">
+          <div class="journal-item">
+            <div class="ji-meta">
+              <span class="ji-date">Jun 2, 2026 · 09:14</span>
+              <span><span class="ji-mood-dot" style="background:var(--sage)"></span><span class="ji-mood-val">7</span></span>
+            </div>
+            <div class="ji-text">Feeling good after morning walk. Energy is up.</div>
+          </div>
+          <div class="journal-item">
+            <div class="ji-meta">
+              <span class="ji-date">Jun 1, 2026 · 22:03</span>
+              <span><span class="ji-mood-dot" style="background:var(--gold)"></span><span class="ji-mood-val">5</span></span>
+            </div>
+            <div class="ji-text">Tired after a long day. Work stress catching up.</div>
+          </div>
+          <div class="journal-item">
+            <div class="ji-meta">
+              <span class="ji-date">May 31, 2026 · 18:40</span>
+              <span><span class="ji-mood-dot" style="background:var(--sky)"></span><span class="ji-mood-val">8</span></span>
+            </div>
+            <div class="ji-text">Great weekend! Spent time with family.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── Journal ────────────────────────────────────────── -->
+  <main class="main" id="page-journal">
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div>
+        <h1 class="page-title">My <em>Journal</em></h1>
+        <p class="page-sub">14 entries · Thoughts, feelings, reflections</p>
+      </div>
+      <button class="btn btn-sage" onclick="showNewEntry()">+ New Entry</button>
+    </div>
+
+    <div class="grid-6-4" id="journalLayout">
+      <div id="journalList"></div>
+      <div class="card" id="journalNewForm" style="display:none;">
+        <div class="section-title">New <em>entry</em></div>
+        <div class="form-group">
+          <label class="form-label">What's on your mind?</label>
+          <textarea id="newEntryText" rows="8" placeholder="Let it all out…"></textarea>
+        </div>
+        <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1rem;">
+          <div style="flex:1;">
+            <label class="form-label">Mood (1–10)</label>
+            <input type="range" min="1" max="10" value="5" id="newEntryMood" oninput="document.getElementById('newEntryMoodVal').textContent=this.value" />
+            <span id="newEntryMoodVal" style="font-size:0.85rem;color:var(--ink-mid);">5</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tags (comma separated)</label>
+          <input type="text" id="newEntryTags" placeholder="work, family, gratitude…" />
+        </div>
+        <div style="display:flex;gap:0.75rem;margin-top:0.5rem;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveEntry()">Save entry</button>
+          <button class="btn btn-outline" onclick="document.getElementById('journalNewForm').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── Sessions ───────────────────────────────────────── -->
+  <main class="main" id="page-sessions">
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div>
+        <h1 class="page-title">Therapy <em>Sessions</em></h1>
+        <p class="page-sub">Guided emotional exploration and micro-planning</p>
+      </div>
+      <button class="btn btn-sage" onclick="startNewSession()">Start Session</button>
+    </div>
+
+    <div class="grid-6-4">
+      <div>
+        <div class="card" style="margin-bottom:1rem;" id="activeSession">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <div class="section-title" style="margin:0;">Active <em>session</em></div>
+            <span class="session-status ss-active">In progress</span>
+          </div>
+          <div style="font-size:0.85rem;color:var(--ink-mid);margin-bottom:1rem;line-height:1.6;">
+            <strong>Goal:</strong> Manage work-related anxiety and improve focus
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Describe how you're feeling</label>
+            <textarea id="analyzeText" rows="4" placeholder="Talk freely about your current state of mind…"></textarea>
+          </div>
+          <div style="display:flex;gap:0.75rem;margin-top:0.75rem;">
+            <button class="btn btn-primary" onclick="analyzeText()">Analyze mood</button>
+            <button class="btn btn-outline" onclick="buildPlan()">Build micro-plan</button>
+            <button class="btn btn-danger" onclick="completeSession()">Complete</button>
+          </div>
+
+          <div id="fragmentOutput" style="margin-top:1.25rem;display:none;">
+            <div class="card-label" style="margin-bottom:0.6rem;">Detected mood fragments</div>
+            <div id="fragmentList"></div>
+          </div>
+
+          <div id="planOutput" style="margin-top:1.25rem;display:none;">
+            <div class="card-label" style="margin-bottom:0.6rem;">Your micro-plan</div>
+            <div id="planList"></div>
+            <p style="font-size:0.8rem;color:var(--sage-dk);margin-top:0.75rem;font-style:italic;">Try 1–2 steps today. Small is sustainable.</p>
+          </div>
+        </div>
+
+        <div class="section-title">Past <em>sessions</em></div>
+        <div id="pastSessions"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Session <em>stats</em></div>
+        <div class="ring-wrap">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="56" fill="none" stroke="var(--sand)" stroke-width="12"/>
+            <circle cx="70" cy="70" r="56" fill="none" stroke="var(--sage)" stroke-width="12"
+              stroke-linecap="round"
+              stroke-dasharray="351.9"
+              stroke-dashoffset="123.2"
+              transform="rotate(-90 70 70)"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-val">65%</div>
+            <div class="ring-sub">Completion</div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:0.6rem;margin-top:0.5rem;">
+          <div style="text-align:center;">
+            <div class="card-label">Total</div>
+            <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:600;">8</div>
+          </div>
+          <div style="text-align:center;">
+            <div class="card-label">Completed</div>
+            <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:600;">5</div>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem;">
+          <div class="card-label" style="margin-bottom:0.5rem;">Top emotions detected</div>
+          <div class="tag-cloud">
+            <span class="emo-tag et-anxious">Anxiety</span>
+            <span class="emo-tag et-calm">Calm</span>
+            <span class="emo-tag et-sad">Sadness</span>
+            <span class="emo-tag et-joy">Hope</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── Analytics ─────────────────────────────────────── -->
+  <main class="main" id="page-analytics">
+    <div class="page-header">
+      <h1 class="page-title">Your <em>Analytics</em></h1>
+      <p class="page-sub">Patterns and insights from your emotional journey</p>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:1.5rem;">
+      <div class="card card-sm">
+        <div class="card-label">30-day avg</div>
+        <div class="card-value">6.8</div>
+        <div class="card-change">Mood score</div>
+      </div>
+      <div class="card card-sm">
+        <div class="card-label">Top emotion</div>
+        <div class="card-value" style="font-size:1.4rem;padding-top:0.3rem;">Calm</div>
+        <div class="card-change">38% of entries</div>
+      </div>
+      <div class="card card-sm">
+        <div class="card-label">Best day</div>
+        <div class="card-value" style="font-size:1.4rem;padding-top:0.3rem;">Sat</div>
+        <div class="card-change">Avg 8.1 mood</div>
+      </div>
+      <div class="card card-sm">
+        <div class="card-label">Lowest day</div>
+        <div class="card-value" style="font-size:1.4rem;padding-top:0.3rem;">Mon</div>
+        <div class="card-change down">Avg 5.2 mood</div>
+      </div>
+    </div>
+
+    <div class="grid-6-4" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <div class="section-title">Mood <em>trend</em> (30 days)</div>
+        <div class="chart-wrap" style="height:240px;"><canvas id="trendChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Emotion <em>distribution</em></div>
+        <div class="chart-wrap" style="height:240px;"><canvas id="emoChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:1.25rem;">Weekly <em>heatmap</em></div>
+      <div id="heatmap" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;"></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--ink-faint);margin-top:0.5rem;">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── Profile ────────────────────────────────────────── -->
+  <main class="main" id="page-profile">
+    <div class="page-header">
+      <h1 class="page-title">My <em>Profile</em></h1>
+      <p class="page-sub">Account settings and preferences</p>
+    </div>
+
+    <div class="grid-6-4">
+      <div>
+        <div style="border-radius:var(--r);overflow:hidden;margin-bottom:1rem;border:1px solid var(--sand);">
+          <div class="profile-banner"></div>
+          <div class="profile-body">
+            <div class="profile-avatar-lg">DS</div>
+            <div style="margin-top:2.5rem;">
+              <div style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:400;">Demo Student</div>
+              <div style="font-size:0.82rem;color:var(--ink-faint);margin-top:2px;">demo@mindmosaic.app</div>
+            </div>
+            <div style="font-size:0.88rem;color:var(--ink-mid);margin-top:1rem;line-height:1.7;">
+              This is the demo account for MindMosaic. Start journaling and tracking your emotional wellness.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Update <em>profile</em></div>
+          <div class="form-group">
+            <label class="form-label">Display Name</label>
+            <input type="text" value="Demo Student" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bio</label>
+            <textarea rows="3">This is the demo account for MindMosaic.</textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Avatar URL</label>
+            <input type="text" placeholder="https://..." />
+          </div>
+          <button class="btn btn-primary" onclick="showToast('Profile updated')">Save changes</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+        <div class="card">
+          <div class="section-title">Change <em>password</em></div>
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input type="password" placeholder="••••••••" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input type="password" placeholder="Min. 8 characters" />
+          </div>
+          <button class="btn btn-outline" onclick="showToast('Password changed')">Update password</button>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Account <em>stats</em></div>
+          <div style="display:flex;flex-direction:column;gap:0.8rem;margin-top:0.5rem;">
+            <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+              <span style="color:var(--ink-faint);">Member since</span>
+              <span style="font-weight:500;">Jun 3, 2026</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+              <span style="color:var(--ink-faint);">Total entries</span>
+              <span style="font-weight:500;">14</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+              <span style="color:var(--ink-faint);">Sessions completed</span>
+              <span style="font-weight:500;">5</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+              <span style="color:var(--ink-faint);">Longest streak</span>
+              <span style="font-weight:500;">12 days</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:#F5C4B3;">
+          <div class="section-title" style="color:var(--blush);">Danger <em>zone</em></div>
+          <p style="font-size:0.85rem;color:var(--ink-mid);margin-bottom:1rem;line-height:1.6;">
+            These actions are irreversible. Please be certain.
+          </p>
+          <button class="btn btn-danger">Delete my account</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const moodLabels = ['','Struggling','Difficult','Hard','Low','Neutral','Okay','Good','Great','Excellent','Thriving'];
+const moodColors = ['','#D47A7A','#D4907A','#C9A84C','#C9A84C','#B4B2A9','#9FE1CB','#7C9E8C','#3A5C4A','#3A5C4A','#1D9E75'];
+
+const sampleEntries = [
+  { id:1, date:'Jun 2, 2026', time:'20:14', mood:7, text:'Had a productive session today. The breathing exercises really helped ground me during that stressful meeting. I feel more in control.', tags:['work','mindfulness'], sentiment:'calm' },
+  { id:2, date:'Jun 1, 2026', time:'22:03', mood:5, text:'Tired after a long day. Work stress is definitely catching up with me. Need to remember to take breaks.', tags:['work','fatigue'], sentiment:'anxious' },
+  { id:3, date:'May 31, 2026', time:'18:40', mood:8, text:'Wonderful weekend with family. Walked by the river in the afternoon. Feeling genuinely grateful for small moments.', tags:['family','gratitude'], sentiment:'joy' },
+  { id:4, date:'May 30, 2026', time:'09:15', mood:6, text:"Started the day with a 10-minute meditation. Wasn't perfect but I showed up, and that counts.", tags:['meditation'], sentiment:'neutral' },
+];
+
+const sampleFragments = [
+  { emotion:'Anxiety', confidence:0.87, evidence:'References to work stress, feeling overwhelmed, racing thoughts', suggested_micro_step:'Try 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s' },
+  { emotion:'Determination', confidence:0.62, evidence:'Desire to improve, seeking help, taking action', suggested_micro_step:'List 3 small wins from today, no matter how minor' },
+  { emotion:'Mental fatigue', confidence:0.74, evidence:'Cognitive load, difficulty concentrating, feeling drained', suggested_micro_step:'Step away for 10 minutes — no screens, just physical space' },
+];
+
+const samplePlanSteps = [
+  'Try 4-7-8 breathing the next time you feel a surge of work anxiety',
+  'List 3 small wins from today before sleeping tonight',
+  'Step away from screens for 10 minutes in the afternoon',
+  'Identify one boundary you can set at work this week',
+];
+
+const pastSessionsData = [
+  { id: 2, goal:'Improve sleep quality', date:'May 28, 2026', status:'completed' },
+  { id: 1, goal:'Process feelings of loneliness', date:'May 20, 2026', status:'completed' },
+];
+
+// ── Navigation ────────────────────────────────────────
+function nav(page, el) {
+  document.querySelectorAll('.main').forEach(m => m.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  if (page === 'analytics') initCharts();
+  if (page === 'journal') renderJournal();
+  if (page === 'sessions') renderSessions();
+  if (page === 'dashboard') initDashChart();
+}
+
+// ── Auth ──────────────────────────────────────────────
+function doLogin() {
+  const e = document.getElementById('loginEmail').value;
+  const p = document.getElementById('loginPassword').value;
+  if (!e || !p) { showToast('Please fill in all fields'); return; }
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appShell').style.display = 'flex';
+  initDashChart();
+  renderJournal();
+  renderSessions();
+  buildMoodStrip();
+  renderRecentEntries();
+}
+
+function doRegister() {
+  const n = document.getElementById('regName').value;
+  const e = document.getElementById('regEmail').value;
+  const p = document.getElementById('regPassword').value;
+  if (!n || !e || !p) { showToast('Please fill in all fields'); return; }
+  if (p.length < 8) { showToast('Password must be at least 8 characters'); return; }
+  showToast('Account created! Signing you in…');
+  setTimeout(doLogin, 800);
+}
+
+function showRegister() {
+  document.getElementById('loginCard').style.display = 'none';
+  document.getElementById('registerCard').style.display = 'block';
+}
+function showLogin() {
+  document.getElementById('registerCard').style.display = 'none';
+  document.getElementById('loginCard').style.display = 'block';
+}
+
+// ── Toast ─────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Check-in ──────────────────────────────────────────
+function updateCheckinMood(v) {
+  document.getElementById('checkinMoodVal').textContent = v;
+  document.getElementById('checkinMoodLabel').textContent = moodLabels[v];
+  document.getElementById('checkinMoodVal').style.color = moodColors[v];
+}
+
+function submitCheckin() {
+  const v = document.getElementById('checkinSlider').value;
+  const note = document.getElementById('checkinNote').value;
+  showToast(`Check-in logged · Mood ${v}/10`);
+  document.getElementById('checkinNote').value = '';
+  const item = document.createElement('div');
+  item.className = 'journal-item fade-up';
+  const now = new Date();
+  item.innerHTML = `
+    <div class="ji-meta">
+      <span class="ji-date">${now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} · ${now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</span>
+      <span><span class="ji-mood-dot" style="background:${moodColors[v]}"></span><span class="ji-mood-val">${v}</span></span>
+    </div>
+    <div class="ji-text">${note || moodLabels[v]}</div>
+  `;
+  document.getElementById('recentCheckins').prepend(item);
+}
+
+// ── Journal ───────────────────────────────────────────
+function renderJournal() {
+  const list = document.getElementById('journalList');
+  list.innerHTML = '';
+  sampleEntries.forEach(e => {
+    const sentColor = { calm:'var(--sage)', joy:'var(--gold)', anxious:'var(--blush)', sad:'var(--sky)', neutral:'var(--ink-faint)' }[e.sentiment] || 'var(--ink-faint)';
+    const div = document.createElement('div');
+    div.className = 'journal-item';
+    div.innerHTML = `
+      <div class="ji-sentiment-dot" style="background:${sentColor}"></div>
+      <div class="ji-meta">
+        <span class="ji-date">${e.date} · ${e.time}</span>
+        <span><span class="ji-mood-dot" style="background:${moodColors[e.mood]}"></span><span class="ji-mood-val">${e.mood}/10</span></span>
+      </div>
+      <div class="ji-text">${e.text}</div>
+      <div class="ji-tags">${e.tags.map(t => `<span class="ji-tag">${t}</span>`).join('')}</div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderRecentEntries() {
+  const list = document.getElementById('recentEntries');
+  list.innerHTML = '';
+  sampleEntries.slice(0,3).forEach(e => {
+    const div = document.createElement('div');
+    div.className = 'journal-item';
+    div.innerHTML = `
+      <div class="ji-meta">
+        <span class="ji-date">${e.date} · ${e.time}</span>
+        <span><span class="ji-mood-dot" style="background:${moodColors[e.mood]}"></span><span class="ji-mood-val">${e.mood}/10</span></span>
+      </div>
+      <div class="ji-text">${e.text}</div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function showNewEntry() {
+  document.getElementById('journalNewForm').style.display = 'block';
+  document.getElementById('newEntryText').focus();
+}
+
+function saveEntry() {
+  const text = document.getElementById('newEntryText').value;
+  if (!text.trim()) { showToast('Write something first'); return; }
+  const mood = document.getElementById('newEntryMood').value;
+  const tags = document.getElementById('newEntryTags').value.split(',').map(s => s.trim()).filter(Boolean);
+  const now = new Date();
+  sampleEntries.unshift({
+    id: Date.now(), mood: parseInt(mood), text,
+    date: now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    time: now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}),
+    tags, sentiment:'neutral'
+  });
+  renderJournal();
+  document.getElementById('journalNewForm').style.display = 'none';
+  document.getElementById('newEntryText').value = '';
+  document.getElementById('newEntryTags').value = '';
+  showToast('Entry saved ✓');
+}
+
+// ── Sessions ──────────────────────────────────────────
+function renderSessions() {
+  const list = document.getElementById('pastSessions');
+  list.innerHTML = '';
+  pastSessionsData.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'session-card';
+    div.innerHTML = `
+      <div>
+        <div style="font-weight:500;font-size:0.9rem;color:var(--ink);">${s.goal}</div>
+        <div style="font-size:0.75rem;color:var(--ink-faint);margin-top:3px;">${s.date}</div>
+      </div>
+      <span class="session-status ss-done">Completed</span>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function startNewSession() {
+  showToast('New session started!');
+  document.getElementById('activeSession').style.border = '1px solid var(--sage)';
+  document.getElementById('activeSession').style.boxShadow = '0 0 0 3px rgba(124,158,140,0.15)';
+}
+
+function analyzeText() {
+  const text = document.getElementById('analyzeText').value;
+  if (!text.trim()) { showToast('Enter some text first'); return; }
+  const out = document.getElementById('fragmentOutput');
+  const list = document.getElementById('fragmentList');
+  list.innerHTML = '';
+  sampleFragments.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'fragment-card';
+    div.style.animationDelay = (i * 0.1) + 's';
+    div.innerHTML = `
+      <div><span class="fc-emotion">${f.emotion}</span><span class="fc-conf">${Math.round(f.confidence*100)}% confidence</span></div>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${f.confidence*100}%"></div></div>
+      <div class="fc-evidence">${f.evidence}</div>
+      <div class="fc-step">→ ${f.suggested_micro_step}</div>
+    `;
+    list.appendChild(div);
+  });
+  out.style.display = 'block';
+  showToast('Mood analysis complete');
+}
+
+function buildPlan() {
+  const out = document.getElementById('planOutput');
+  const list = document.getElementById('planList');
+  list.innerHTML = '';
+  samplePlanSteps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'plan-step';
+    div.innerHTML = `<div class="step-num">${i+1}</div><div class="step-text">${s}</div>`;
+    list.appendChild(div);
+  });
+  out.style.display = 'block';
+  showToast('Micro-plan generated');
+}
+
+function completeSession() {
+  showToast('Session completed 🎉');
+  document.getElementById('activeSession').style.opacity = '0.6';
+  pastSessionsData.unshift({ id: Date.now(), goal:'Manage work-related anxiety', date:'Jun 3, 2026', status:'completed' });
+  renderSessions();
+}
+
+// ── Charts ────────────────────────────────────────────
+let chartsInit = false;
+
+function initDashChart() {
+  setTimeout(() => {
+    const ctx = document.getElementById('moodChart');
+    if (!ctx || ctx._chartInstance) return;
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets: [{
+          data: [5,6,7,6,8,7,7],
+          borderColor: '#7C9E8C',
+          backgroundColor: 'rgba(124,158,140,0.12)',
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#3A5C4A',
+          pointRadius: 4,
+          borderWidth: 2.5,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' Mood: ' + ctx.raw } } },
+        scales: {
+          y: { min: 1, max: 10, ticks: { stepSize: 2, font: { size: 11 }, color: '#9A9A8E' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+          x: { ticks: { font: { size: 11 }, color: '#9A9A8E' }, grid: { display: false } }
+        }
+      }
+    });
+    ctx._chartInstance = chart;
+  }, 100);
+}
+
+function initCharts() {
+  if (chartsInit) return;
+  chartsInit = true;
+  setTimeout(() => {
+    const tCtx = document.getElementById('trendChart');
+    if (tCtx && !tCtx._chartInstance) {
+      const labels = [];
+      const data = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(2026, 5, 3 - i);
+        labels.push(d.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+        data.push(Math.round((5 + Math.sin(i/3)*2 + Math.random()*1.5) * 10) / 10);
+      }
+      new Chart(tCtx, {
+        type: 'line',
+        data: { labels, datasets: [{ data, borderColor: '#7C9E8C', backgroundColor: 'rgba(124,158,140,0.08)', fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { min: 1, max: 10, ticks: { stepSize: 2, font: { size: 10 }, color: '#9A9A8E' }, grid: { color: 'rgba(0,0,0,0.04)' } },
+            x: { ticks: { maxTicksLimit: 6, font: { size: 10 }, color: '#9A9A8E' }, grid: { display: false } }
+          }
+        }
+      });
+      tCtx._chartInstance = true;
+    }
+
+    const eCtx = document.getElementById('emoChart');
+    if (eCtx && !eCtx._chartInstance) {
+      new Chart(eCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Calm','Joyful','Anxious','Sad','Neutral'],
+          datasets: [{ data: [38,24,16,10,12], backgroundColor: ['#7C9E8C','#C9A84C','#D4907A','#7AACCF','#B4B2A9'], borderWidth: 0, hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '70%',
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, color: '#5A5A52', usePointStyle: true, padding: 12 } } }
+        }
+      });
+      eCtx._chartInstance = true;
+    }
+
+    buildHeatmap();
+  }, 100);
+}
+
+function buildHeatmap() {
+  const hm = document.getElementById('heatmap');
+  if (!hm) return;
+  hm.innerHTML = '';
+  for (let week = 0; week < 4; week++) {
+    for (let day = 0; day < 7; day++) {
+      const mood = Math.floor(Math.random() * 10) + 1;
+      const div = document.createElement('div');
+      div.style.cssText = `height:32px;border-radius:4px;background:${moodColors[mood]};opacity:${0.3 + mood*0.07};title="${mood}/10"`;
+      div.title = `Mood: ${mood}/10`;
+      hm.appendChild(div);
+    }
+  }
+  // extra row label
+  hm.style.gridTemplateRows = 'repeat(4, 32px)';
+}
+
+function buildMoodStrip() {
+  const strip = document.getElementById('moodStrip');
+  if (!strip) return;
+  const moods = [5, 6, 7, 6, 8, 7, 7];
+  moods.forEach(m => {
+    const seg = document.createElement('div');
+    seg.className = 'mood-seg';
+    seg.style.background = moodColors[m];
+    seg.style.opacity = 0.4 + m * 0.06;
+    seg.title = `${m}/10`;
+    strip.appendChild(seg);
+  });
+}
+</script>
+</body>
+</html>
